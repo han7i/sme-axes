@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sme-axes"
+version = "0.1.0"
+description = "Calibrated nukige / story / moe axes for visual novels"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "pandas>=2.0"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# data is never committed
+data/*
+
+out/
+*.log
+
+# keep the small reference artifacts
+!artifacts/*.csv
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
