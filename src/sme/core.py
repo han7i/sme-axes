@@ -53,22 +53,27 @@ def logit(p):
     return np.log(p / (1 - p))
 
 
-def fit_ridge(Xa, ya, alpha, iters=60):
+def fit_ridge(Xa, ya, alpha, iters=60, sw=None):
     """L2-penalised logistic by Newton/IRLS; intercept unpenalised.
 
     The data term is divided by n so that `alpha` means the same thing as in
     statsmodels' ``GLM.fit_regularized`` (``-loglike/n + alpha*penalty``).
+
+    ``sw`` (optional) are per-row sample weights, used by the v3 variants to
+    put two label sources on an equal total footing.  ``sw=None`` is exactly
+    the unweighted fit bit-for-bit.
     """
     A = np.column_stack([np.ones(len(Xa)), Xa])
     n = float(len(A))
+    sw = np.ones(len(A)) if sw is None else np.asarray(sw, dtype=float)
     beta = np.zeros(A.shape[1])
     pen = np.ones(len(beta))
     pen[0] = 0.0
     for _ in range(iters):
         p = sigmoid(A @ beta)
-        w = np.maximum(p * (1 - p), 1e-6)
+        w = np.maximum(p * (1 - p), 1e-6) * sw
         H = (A * w[:, None]).T @ A / n + alpha * np.diag(pen)
-        g = A.T @ (ya - p) / n - alpha * pen * beta
+        g = A.T @ (sw * (ya - p)) / n - alpha * pen * beta
         try:
             step = np.linalg.solve(H, g)
         except np.linalg.LinAlgError:
@@ -108,26 +113,28 @@ def stratified_folds(y, k, rng):
              np.concatenate([pos[f::k], neg[f::k]])) for f in range(k)]
 
 
-def oof(X, y, alpha, seeds=N_SEEDS, k=N_FOLDS):
+def oof(X, y, alpha, seeds=N_SEEDS, k=N_FOLDS, sw=None):
     acc = np.zeros(len(y))
     for seed in range(seeds):
         rng = np.random.default_rng(seed)
         o = np.zeros(len(y))
         for tr, te in stratified_folds(y, k, rng):
-            o[te] = predict(X[te], fit_ridge(X[tr], y[tr], alpha))
+            o[te] = predict(X[te], fit_ridge(X[tr], y[tr], alpha,
+                                             sw=None if sw is None else sw[tr]))
         acc += o / seeds
     return acc
 
 
-def platt(o, y):
+def platt(o, y, sw=None):
     """``y ~ 1 + logit(o)``; returns (slope, intercept)."""
     z = logit(o)
     A = np.column_stack([np.ones(len(z)), z])
+    sw = np.ones(len(z)) if sw is None else np.asarray(sw, dtype=float)
     b = np.array([0.0, 1.0])
     for _ in range(50):
         p = sigmoid(A @ b)
-        w = np.maximum(p * (1 - p), 1e-8)
-        step = np.linalg.solve((A * w[:, None]).T @ A, A.T @ (y - p))
+        w = np.maximum(p * (1 - p), 1e-8) * sw
+        step = np.linalg.solve((A * w[:, None]).T @ A, A.T @ (sw * (y - p)))
         b += step
         if np.max(np.abs(step)) < 1e-10:
             break

@@ -19,3 +19,6 @@ out/
 Thumbs.db
 .vscode/
 .idea/
+
+# EGS 会话缓存
+scripts/.cache/

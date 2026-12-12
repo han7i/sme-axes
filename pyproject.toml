@@ -9,6 +9,11 @@ description = "Calibrated nukige / story / moe axes for visual novels"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26", "pandas>=2.0"]
 
+[project.optional-dependencies]
+# 只有 scripts/build_vndb_duckdb.py / build_galgame_duckdb.py / build_egs_pov.py 需要
+duckdb = ["duckdb>=1.0"]
+egs = ["beautifulsoup4>=4.12", "curl_cffi>=0.7", "playwright>=1.40"]
+
 [tool.setuptools]
 package-dir = {"" = "src"}
 
